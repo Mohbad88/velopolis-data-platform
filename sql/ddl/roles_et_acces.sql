@@ -8,13 +8,24 @@
 -- ---------------------------------------------------------------------
 -- Rôles « groupe » : ils portent les droits, jamais les mots de passe.
 -- ---------------------------------------------------------------------
-DROP ROLE IF EXISTS velopolis_etl;
-DROP ROLE IF EXISTS velopolis_api;
-DROP ROLE IF EXISTS velopolis_analyste;
-
-CREATE ROLE velopolis_etl      NOLOGIN;  -- la chaîne d'ingestion : écrit
-CREATE ROLE velopolis_api      NOLOGIN;  -- le service REST : lit le strict nécessaire
-CREATE ROLE velopolis_analyste NOLOGIN;  -- les analystes : lecture seule, sans trace GPS
+-- Création idempotente : le script peut être rejoué sans erreur (un DROP ROLE
+-- échouerait dès que le rôle détient des droits sur la base ou le schéma).
+DO $$
+BEGIN
+    -- la chaîne d'ingestion : écrit
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'velopolis_etl') THEN
+        CREATE ROLE velopolis_etl NOLOGIN;
+    END IF;
+    -- le service REST : lit le strict nécessaire
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'velopolis_api') THEN
+        CREATE ROLE velopolis_api NOLOGIN;
+    END IF;
+    -- les analystes : lecture seule, sans trace GPS
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'velopolis_analyste') THEN
+        CREATE ROLE velopolis_analyste NOLOGIN;
+    END IF;
+END
+$$;
 
 -- ---------------------------------------------------------------------
 -- Droits
